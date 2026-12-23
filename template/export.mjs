@@ -2,7 +2,8 @@
 //   node export.mjs                          -> out/index.mp4（全片）
 //   node export.mjs --stills=2.5,6,11.5      -> out/still_2.5.png …（抽帧检查，几秒就好）
 //   node export.mjs --from=5 --to=9          -> 只导一段
-//   node export.mjs --page=gallery.html      -> 导出转场陈列室
+//   node export.mjs --test                   -> 每 0.25 秒试画一帧，只报错不出图（改完代码先跑这个）
+//   node export.mjs --page=gallery.html      -> 导出转场陈列室；也可以是 ../examples/button/index.html，结果写在那个网页旁边的 out/
 //   其他：--fps=60  --chrome=路径  --ffmpeg=路径  --out=out/xxx.mp4
 import { spawn } from 'node:child_process';
 import { mkdtempSync, mkdirSync, writeFileSync, existsSync, rmSync } from 'node:fs';
@@ -16,12 +17,12 @@ const args = Object.fromEntries(process.argv.slice(2).map(a => { const [k, v] = 
 const CHROME = args.chrome || ['C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/chromium'].find(existsSync);
 if (!CHROME) throw new Error('没找到 Chrome，用 --chrome=路径 指定');
-const page = args.page || 'index.html', fps = +(args.fps || 30), outDir = path.join(dir, 'out'); mkdirSync(outDir, { recursive: true });
+const pageFile = path.resolve(dir, args.page || 'index.html'), page = path.basename(pageFile), root = path.dirname(pageFile), fps = +(args.fps || 30), outDir = path.join(root, 'out'); mkdirSync(outDir, { recursive: true });
 const port = 9300 + Math.floor(Math.random() * 500), sleep = ms => new Promise(r => setTimeout(r, ms));
 
 const prof = mkdtempSync(path.join(tmpdir(), 'clawd-chrome-'));      // 独立的临时配置，不碰你平时用的 Chrome
 const chrome = spawn(CHROME, ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${prof}`, '--no-first-run', '--hide-scrollbars', '--mute-audio',
-  '--force-device-scale-factor=1', pathToFileURL(path.join(dir, page)).href + '?export=1'], { stdio: 'ignore' });
+  '--force-device-scale-factor=1', pathToFileURL(pageFile).href + '?export=1'], { stdio: 'ignore' });
 let ws;
 try {
   let url;
@@ -41,10 +42,14 @@ try {
   let ready = false; for (let i = 0; i < 100 && !ready; i++) { ready = await ev('window.__ready === true'); if (!ready) await sleep(100); }
   if (!ready) throw new Error('页面没有就绪，用浏览器打开看看控制台报什么错');
 
-  if (args.stills) {
+  if (args.test) {
+    const dur = await ev('__dur'); let bad = 0, n = 0;
+    for (let t = 0; t <= dur; t += 0.25, n++) { try { await ev(`__frame(${t}, 'image/jpeg', 0.1)`); } catch (e) { if (bad++ < 5) console.log(`✗ ${t}s 画的时候报错：${String(e.message).split('\n').slice(0, 2).join(' ')}`); } }
+    console.log(bad ? `✗ 试画 ${n} 帧，${bad} 帧报错` : `✓ 试画 ${n} 帧，没有报错`); if (bad) process.exitCode = 1;
+  } else if (args.stills) {
     for (const s of String(args.stills).split(',')) { const f = path.join(outDir, `still_${s}.png`); writeFileSync(f, Buffer.from(await ev(`__frame(${+s}, 'image/png')`), 'base64')); console.log(f); }
   } else {
-    const from = +(args.from || 0), to = +(args.to || await ev('__dur')), audio = path.join(dir, await ev('__audio')), out = path.resolve(dir, args.out || `out/${path.parse(page).name}.mp4`);
+    const from = +(args.from || 0), to = +(args.to || await ev('__dur')), audio = path.join(root, await ev('__audio')), out = path.resolve(root, args.out || `out/${path.parse(page).name}.mp4`);
     const ff = ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(fps), '-c:v', 'mjpeg', '-i', '-'];
     if (existsSync(audio)) ff.push('-ss', String(from), '-t', String(to - from), '-i', audio, '-c:a', 'aac', '-b:a', '192k'); else console.log('没有找到配乐，先导出无声版（node make-audio.js 可以生成）');
     ff.push('-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out);

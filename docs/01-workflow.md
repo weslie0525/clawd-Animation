@@ -14,6 +14,8 @@
 ## 命令
 
 ```bash
+node check.js                            # 改完时间轴先检查：瞬移、出画、台词读不完……
+node export.mjs --test                   # 改完画面代码先试画，看报不报错
 node make-audio.js                       # 改过时间点就要重新生成，不然声音对不上
 node export.mjs --stills=2.5,6,11.5      # 抽帧
 python sheet.py 2.5 6 11.5               # 拼成 out/sheet.png，一眼看完整部片

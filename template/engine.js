@@ -1,5 +1,5 @@
 // 引擎：缓动、文字、气泡、背景、镜头、走位、转场、播放器。换片子时一般不用改这个文件。
-// 加载顺序：timeline → clawd → engine → scenes。scenes 里必须定义 drawWorld(t, cam)，可选 pose(s, t, p)、drawOverlay(t)。
+// 加载顺序：timeline → clawd → engine → scenes。scenes 里必须定义 drawWorld(t, cam)，可选 pose(s, t, p)、poseAir(s, t, p)、drawOverlay(t)。
 const { W, H, B } = TL;
 const C = document.getElementById('c'); C.width = W; C.height = H;
 const MAIN = C.getContext('2d');
@@ -210,6 +210,7 @@ function clawdLook(t, p) {
   }
   if (p.hang) { s.armL = s.armR = 3.6; s.walk = 1; s.leg = t * 3; s.eyes = 'wide'; s.sy = 1.06; s.sx = 0.96; }
   if (!p.air && typeof pose === 'function') pose(s, t, p);
+  if (p.air && typeof poseAir === 'function') poseAir(s, t, p);                   // 想改腾空时的表情就定义它
   s.shadow = !p.air && !p.hang;
   return s;
 }

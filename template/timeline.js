@@ -47,9 +47,9 @@
   ];
   TL.HANG = [[TL.GRAB, TL.LETGO]];                       // 这段时间手举着、脚乱蹬
 
-  // 台词：[开始, 结束, 内容, 气泡x?, 气泡y?]。不写坐标就跟着 Clawd
+  // 台词：[开始, 结束, 内容, 气泡x?, 气泡y?]。不写坐标就放在开口那一刻 Clawd 的左上方（之后不会跟着走）
   TL.SAY = [[2.2, 3.8, '今天要干嘛来着？', -40, -300], [7.7, 8.5, '就是它！', 960, -520], [16.4, 18.6, '下班～']];
-  TL.PCSAY = [[12.9, 13.7, '三样都齐啦！', ...at(520, -480), '#19C37D']];
+  TL.PCSAY = [[12.7, 13.6, '三样都齐啦！', ...at(520, -480), '#19C37D']];
 
   // ---- 音效：[时间, 名字, 参数?] ----
   const C = TL.CUES = [[0.4, 'snore'], [TL.WAKE, 'boing'], [TL.TITLE, 'stampbig'], [TL.GRAB, 'click'], [TL.STOMP, 'stamp'], [TL.STOMP + 0.1, 'ding'], [9.5, 'riser', 0.5], [TL.DIVE, 'impact'], [13.5, 'riser', 0.5], [TL.BACK, 'impact'], [TL.DONE, 'stampbig'], [TL.DONE + 0.05, 'tada']];

@@ -1,8 +1,9 @@
 // 合成配乐 + 音效，写出 44.1kHz 立体声 wav。不用任何采样素材，也不用装包。
 //   node make-audio.js                       -> audio.wav
 //   node make-audio.js gallery-timeline.js   -> gallery.wav
+//   node make-audio.js ../examples/button/timeline.js   -> 别的目录也行，wav 写在那个 timeline 旁边
 const fs = require('fs'), path = require('path');
-const TL = require(path.resolve(__dirname, process.argv[2] || 'timeline.js'));
+const FILE = path.resolve(__dirname, process.argv[2] || 'timeline.js'), TL = require(FILE);
 
 const SR = 44100, N = Math.ceil(SR * TL.DUR), TAU = Math.PI * 2;
 const bus = () => [new Float32Array(N), new Float32Array(N)];
@@ -74,6 +75,8 @@ const SFX = {
   hop: t => { const o = osc(300, 820, 0.18); add(S, t, 0.2, x => o(x) * env(x, 0.005, 12), 0.22); },
   land: t => { const o = osc(150, 55, 0.15), n = lowNoise(0.3); add(S, t, 0.25, x => (o(x) + n() * 0.3) * env(x, 0.002, 22), 0.4); },
   boing: t => { let ph = 0; add(S, t, 0.5, x => { ph += TAU * (220 + 160 * Math.sin(x * 38) * Math.exp(-x * 5)) / SR; return Math.sin(ph) * env(x, 0.003, 6); }, 0.25); },
+  bonk: t => { const o = osc(260, 120, 0.12), n = lowNoise(0.35); add(S, t, 0.25, x => (o(x) + n() * 0.6) * env(x, 0.001, 18), 0.4); SFX.boing(t + 0.05); },
+  slide: (t, len = 0.5) => { let ph = 0; add(S, t, len, x => { ph += TAU * 1500 * Math.pow(0.25, x / len) / SR; return Math.sin(ph) * Math.min(1, x / 0.05) * Math.min(1, (len - x) / 0.1); }, 0.08); },
   stamp: t => { const o = osc(220, 50, 0.3), n = lowNoise(0.25); add(S, t, 0.6, x => (o(x) * 1.2 + n() * 0.8) * env(x, 0.002, 8), 0.55); crash(S, t, 0.08); },
   stampbig: t => { SFX.stamp(t); kick(S, t, 0.8); crash(S, t, 0.15); },
   whoosh: t => { const n = lowNoise(0.06); add(S, t, 0.8, x => n() * 3 * Math.sin(Math.PI * x / 0.8), 0.5); },
@@ -98,5 +101,5 @@ const norm = 0.92 / peak, buf = Buffer.alloc(44 + N * 4);
 buf.write('RIFF', 0); buf.writeUInt32LE(36 + N * 4, 4); buf.write('WAVEfmt ', 8); buf.writeUInt32LE(16, 16); buf.writeUInt16LE(1, 20); buf.writeUInt16LE(2, 22);
 buf.writeUInt32LE(SR, 24); buf.writeUInt32LE(SR * 4, 28); buf.writeUInt16LE(4, 32); buf.writeUInt16LE(16, 34); buf.write('data', 36); buf.writeUInt32LE(N * 4, 40);
 for (let i = 0; i < N; i++) for (let c = 0; c < 2; c++) buf.writeInt16LE(Math.round(out[c][i] * norm * 32767), 44 + i * 4 + c * 2);
-fs.writeFileSync(path.join(__dirname, TL.AUDIO), buf);
+fs.writeFileSync(path.join(path.dirname(FILE), TL.AUDIO), buf);
 console.log(`${TL.AUDIO} 已生成：${TL.DUR}s，${TL.CUES.length} 个音效`);

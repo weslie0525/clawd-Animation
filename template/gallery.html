@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<title>转场陈列室</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="c"></canvas>
+<script src="gallery-timeline.js"></script>
+<script src="clawd.js"></script>
+<script src="engine.js"></script>
+<script>
+const COLORS = ['#D97757', '#3B82F6', '#19C37D', '#8B5CF6', '#E5A93B', '#FF7AA2', '#0EA5B7', '#B85F42', '#2A2622'];
+const EYES = ['open', 'happy', 'wide', 'flat', 'happy', 'spiral', 'closed', 'x', 'happy'];
+function pose(s, t) { s.eyes = EYES[TL.secAt(t)]; }
+function drawWorld(t) {
+  TL.NAMES.forEach((n, i) => {
+    const x = i * TL.GAP;
+    softShadow(50, 20, 0.16); rr(x - 620, -520, 1240, 420, 40); ctx.fillStyle = COLORS[i]; ctx.fill(); noShadow();
+    ctx.fillStyle = '#FFF'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = `900 120px ${MONO}`; ctx.fillText(n[0], x, -350); ctx.font = `700 46px ${FONT}`; ctx.fillText(n[1], x, -215);
+    ctx.fillStyle = '#E9DDCB'; rr(x - 800, 120, 1600, 40, 20); ctx.fill();
+  });
+  drawClawdWorld(t);
+}
+</script>
+</body>
+</html>
